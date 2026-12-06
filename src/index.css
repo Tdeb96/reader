@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Instrument+Serif&display=swap');
+@import "tailwindcss";
+
+:root {
+  /* Instrument-cluster design tokens — Dashboard, ATG Split, Run, Ride, bottom nav */
+  --ic-bg: #070707;
+  --ic-text-1: #ffffff;
+  --ic-text-2: rgba(255, 255, 255, .5);
+  --ic-text-3: rgba(255, 255, 255, .35);
+  --ic-faint: rgba(255, 255, 255, .12);
+  --ic-hairline: rgba(255, 255, 255, .12);
+  --ic-accent: oklch(0.8 0.15 75);
+  --ic-redline: oklch(0.62 0.17 28);
+  --ic-font: 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Device safe areas, resolved once. Every surface that positions itself
+     against the screen edge (the body, viewport-pinned overlays, the bottom
+     nav) reads these rather than calling env() inline — one place to reason
+     about, and one place to override. */
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+
+  /* Bottom padding for anything sitting ON the bottom edge (the nav, the
+     speed reader's controls, the setup sheet).
+     Two rules, both learned the hard way:
+     1. It REPLACES a surface's own bottom padding — never add the two. The
+        speed reader stacked `p-5` on top of the raw inset and ended up with
+        54px of dead space under its controls.
+     2. It is smaller than the raw inset. The home indicator only occupies the
+        lowest ~13px; the full 34pt left a band of empty screen that read as
+        the UI floating rather than sitting on the edge.
+     Use `max(var(--safe-bottom-ui), <your padding>)`, never `calc(a + b)`. */
+  --safe-bottom-ui: max(calc(var(--safe-bottom) - 12px), 8px);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* Content clears the Dynamic Island / status bar. #root's height subtracts
+     this again — otherwise every page is exactly one inset taller than the
+     screen and the whole app scrolls out of bounds at the top. */
+  padding-top: var(--safe-top);
+  background: var(--ic-bg);
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The shell is exactly the window, minus the top inset the body already
+   applies — a real measured height (see lib/appHeight.ts), with 100svh only as
+   a pre-hydration fallback. Nothing inside is `position: fixed`: the bottom nav
+   is the last flex child, so it sits on the bottom edge because it is laid out
+   there, not because it is pinned to a viewport iOS may measure differently.
+   Pages scroll inside `#root`, which is why it is `height`, not `min-height`. */
+#root {
+  height: calc(var(--app-height, 100svh) - var(--safe-top));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;   /* overlays anchor to the shell, not the viewport */
+}

@@ -1,0 +1,16 @@
+# User service: ~/.config/systemd/user/reader-web.service
+# Serves the built app (dist/) on localhost; Tailscale Serve puts it on the tailnet:
+#   tailscale serve --bg --set-path /reader http://127.0.0.1:8300
+#   -> https://homeserverthijs.tailee828e.ts.net/reader/
+[Unit]
+Description=Reader: EPUB / speed reader (static files)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/projects/reader
+ExecStart=/usr/bin/python3 -m http.server 8300 --bind 127.0.0.1 --directory %h/projects/reader/dist
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
