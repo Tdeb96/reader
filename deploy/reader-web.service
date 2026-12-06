@@ -1,14 +1,16 @@
 # User service: ~/.config/systemd/user/reader-web.service
-# Serves the built app (dist/) on localhost; Tailscale Serve puts it on the tailnet:
+# The Reader's backend (server/app.py): the shared book library + the built app (dist/), on localhost.
+# Tailscale Serve puts it on the tailnet:
 #   tailscale serve --bg --set-path /reader http://127.0.0.1:8300
 #   -> https://homeserverthijs.tailee828e.ts.net/reader/
 [Unit]
-Description=Reader: EPUB / speed reader (static files)
+Description=Reader: EPUB / speed reader and its book library
 After=network-online.target
 
 [Service]
-WorkingDirectory=%h/projects/reader
-ExecStart=/usr/bin/python3 -m http.server 8300 --bind 127.0.0.1 --directory %h/projects/reader/dist
+WorkingDirectory=%h/projects/reader/server
+Environment=READER_ALLOWED_HOSTS=homeserverthijs.tailee828e.ts.net
+ExecStart=%h/.local/bin/uv run uvicorn app:app --host 127.0.0.1 --port 8300 --log-level warning
 Restart=on-failure
 RestartSec=5
 

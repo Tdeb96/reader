@@ -1,6 +1,9 @@
 // Colour schemes for the reading surfaces.
 //
-// This is a deliberate, scoped exception to Bloc's one-design-language rule:
+// Aurora (first, the default) matches Mission Control: dark glass over the moving aurora background.
+// The others are solid schemes for when the background should be perfectly still or light.
+//
+// This is a deliberate, scoped exception to the one-design-language rule:
 // the reader and the speed reader are the only screens you stare at for an
 // hour straight, and the right contrast for a dark bedroom is the wrong one
 // for direct sun. Navigation surfaces (library, setup, every fitness page)
@@ -22,11 +25,22 @@ export interface ReaderPalette {
 }
 
 export const READER_THEMES: ReaderPalette[] = [
+  {
+    key: 'aurora',
+    label: 'Aurora',
+    note: 'Matches Mission Control — glass over the aurora',
+    bg: 'rgba(6,10,22,.74)',
+    text: '#f3f6fb',
+    dim: 'rgba(232,238,250,.56)',
+    faint: 'rgba(255,255,255,.14)',
+    accent: '#facc15',
+    hairline: 'rgba(255,255,255,.12)',
+  },
   // ── Dark ────────────────────────────────────────────────────────
   {
     key: 'instrument',
     label: 'Instrument',
-    note: 'Matches the rest of Bloc',
+    note: 'Flat black, amber accent',
     bg: '#070707',
     text: '#ffffff',
     dim: 'rgba(255,255,255,.44)',

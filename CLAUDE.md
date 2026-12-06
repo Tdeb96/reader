@@ -2,16 +2,30 @@
 
 An EPUB reader with three ways to read a book: normal reading, speed reading (RSVP flash) and flow
 (auto-scroll). Split out of Bloc (Tdeb96/bloc) in December 2026; Bloc's fitness and style apps were
-left behind. Books and positions live in the browser (IndexedDB database `reader`), nothing on a server.
+left behind. Looks like Mission Control (glass over an aurora, Manrope); "Aurora" is the default scheme.
+
+## The library lives on the home server
+- `server/app.py` (FastAPI, SQLite in `data/reader.db`, gitignored) holds every book's chapters + text
+  and the reading position, and serves `dist/`. `uv run pytest -q` in `server/`.
+- Each device keeps a full copy in IndexedDB (`reader`) for offline reading; `src/lib/sync.ts` syncs on
+  start and whenever the app returns to the foreground: uploads new books, downloads books added
+  elsewhere, removes books deleted elsewhere, and moves positions both ways (newer `progressAt` wins).
+- `saveReadingPosition` ignores unchanged positions, and refuses to save from a screen that loaded the
+  book before a newer position arrived from the server (`syncedAt` > load time): it fires
+  `reader:stale` and App remounts the screen at the new position. Screens never save before their
+  book has loaded (`readyRef`). Without these, an idle open reader on one device overwrote reading done
+  on another — keep them.
+- Deleting needs the server (`deleteEverywhere`), so a deleted book can't come back on the next sync.
+- "Import from Bloc" takes Bloc's "Export books for Reader" JSON (`format: 'reader-books'`).
 
 ## Run and deploy (home server)
 - Node lives in `~/.local/node/bin` (not on the system PATH): `export PATH=$HOME/.local/node/bin:$PATH`
-- `npm run build` writes `dist/`. That's the deploy: `reader-web.service` (user unit, `deploy/`) serves
-  `dist/` on 127.0.0.1:8300 and Tailscale Serve maps it to https://homeserverthijs.tailee828e.ts.net/reader/
-  (`tailscale serve --bg --set-path /reader http://127.0.0.1:8300`). Tailnet only.
+- `npm run build` writes `dist/`; `reader-web.service` (user unit, `deploy/`) runs `server/app.py` on
+  127.0.0.1:8300, and Tailscale Serve maps it to https://homeserverthijs.tailee828e.ts.net/reader/
+  (`tailscale serve --bg --set-path /reader http://127.0.0.1:8300`, prefix stripped). Tailnet only.
 - `base: '/reader/'` in vite.config.ts and a **HashRouter** (`#/read/12/speed`): the static server has no
   SPA fallback, so routes must live in the hash.
-- After a change: `npm run build`, then commit and push. No restart needed (static files).
+- After a change: `npm run build` (front end) and/or `systemctl --user restart reader-web` (server), then commit and push.
 - Mission Control (Tdeb96/mission-control) shows a Reader tile and checks the service.
 
 ## Design system — instrument cluster

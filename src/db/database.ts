@@ -13,6 +13,11 @@ export interface Book {
   // Reading position, saved whenever the reader or speed reader pauses/unmounts.
   progressChapter: number    // spine index
   progressWord: number       // word index *within* that chapter
+  // Sync with the library on the home server (src/lib/sync.ts)
+  serverId?: number          // the book's id on the server; unset = not uploaded yet
+  progressAt?: number        // when the position last changed (ms) — the newer side wins
+  progressFrom?: 'here' | 'server'  // who set the current position: this device, or a sync from the server
+  syncedAt?: number          // when a position from the server arrived on this device
 }
 
 // Chapter metadata and chapter text are deliberately separate tables. Dexie
@@ -73,6 +78,9 @@ class ReaderDB extends Dexie {
       chapterTexts: '++id, bookId',
       readerSettings: '++id',
     })
+    this.version(2).stores({
+      books: '++id, addedAt, lastOpenedAt, serverId',
+    })
   }
 }
 
@@ -86,7 +94,7 @@ export const DEFAULT_READER_SETTINGS: Omit<ReaderSettings, 'id'> = {
   slowPunctuation: true,
   readerFontSize: 19,
   flashFontSize: 46,
-  theme: 'instrument',
+  theme: 'aurora',
   brightness: 100,
   alignPivot: true,
   lineHeight: 150,
@@ -164,12 +172,36 @@ export async function getBookProgressPct(book: Book): Promise<number> {
   return bookProgressPct(book, await getChapters(book.id))
 }
 
+/** Fired after every saved position; src/lib/sync.ts sends it to the server (debounced). */
+export const READING_POSITION_EVENT = 'reader:position'
+
+/** When each book was last loaded by a reading screen on this device (see saveReadingPosition). */
+const loadedAt = new Map<number, number>()
+export function noteBookLoaded(bookId: number): void { loadedAt.set(bookId, Date.now()) }
+
+/** Fired when a reading screen's position is out of date (you read further on another device since it
+ *  loaded). The app then reloads that screen at the newer position instead of saving the old one. */
+export const STALE_POSITION_EVENT = 'reader:stale'
+
 export async function saveReadingPosition(bookId: number, chapterIndex: number, wordIndex: number): Promise<void> {
+  const cur = await db.books.get(bookId)
+  if (!cur) return
+  // Unchanged: nothing to record (screens also save when hidden or closed).
+  if (cur.progressChapter === chapterIndex && cur.progressWord === wordIndex) return
+  // A newer position came from the server after this screen loaded the book: this screen is stale.
+  if (cur.progressFrom === 'server' && (cur.syncedAt ?? 0) > (loadedAt.get(bookId) ?? 0)) {
+    window.dispatchEvent(new CustomEvent(STALE_POSITION_EVENT, { detail: { bookId } }))
+    return
+  }
+  const now = Date.now()
   await db.books.update(bookId, {
     progressChapter: chapterIndex,
     progressWord: wordIndex,
-    lastOpenedAt: Date.now(),
+    lastOpenedAt: now,
+    progressAt: now,
+    progressFrom: 'here',
   })
+  window.dispatchEvent(new CustomEvent(READING_POSITION_EVENT, { detail: { bookId } }))
 }
 
 export async function deleteBook(bookId: number): Promise<void> {

@@ -13,7 +13,7 @@ const SAMPLE = 'comprehension'
 
 function Label({ children, palette }: { children: React.ReactNode; palette: ReaderPalette }) {
   return (
-    <p style={{ margin: '0 0 9px', font: "500 11px 'Barlow Condensed'", letterSpacing: '.24em', color: palette.dim }}>
+    <p style={{ margin: '0 0 9px', font: "500 11px var(--ui-font)", letterSpacing: '.24em', color: palette.dim }}>
       {children}
     </p>
   )
@@ -47,8 +47,8 @@ function FlatSlider({ value, min, max, step, onChange, palette }: {
 function Readout({ label, value, palette }: { label: string; value: string; palette: ReaderPalette }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-      <span style={{ font: "500 12px 'Barlow Condensed'", letterSpacing: '.06em', color: palette.dim }}>{label}</span>
-      <span style={{ font: "700 15px 'Barlow Condensed'", color: palette.text }}>{value}</span>
+      <span style={{ font: "500 12px var(--ui-font)", letterSpacing: '.06em', color: palette.dim }}>{label}</span>
+      <span style={{ font: "700 15px var(--ui-font)", color: palette.text }}>{value}</span>
     </div>
   )
 }
@@ -62,10 +62,10 @@ function ToggleRow({ title, description, on, onToggle, palette }: {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
       <div style={{ flex: 1 }}>
-        <p style={{ margin: 0, font: "600 13px 'Barlow Condensed'", letterSpacing: '.06em', color: palette.text }}>
+        <p style={{ margin: 0, font: "600 13px var(--ui-font)", letterSpacing: '.06em', color: palette.text }}>
           {title}
         </p>
-        <p style={{ margin: '2px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+        <p style={{ margin: '2px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
           {description}
         </p>
       </div>
@@ -108,7 +108,7 @@ function Options<T extends string | number>({ options, labels, active, onChange,
             style={{
               flex: 1, cursor: 'pointer', borderRadius: 2, padding: '8px 4px', background: 'none',
               border: `1px solid ${on ? palette.accent : palette.hairline}`,
-              font: "600 11px 'Barlow Condensed'", letterSpacing: '.1em',
+              font: "600 11px var(--ui-font)", letterSpacing: '.1em',
               color: on ? palette.accent : palette.dim,
             }}
           >
@@ -156,8 +156,8 @@ export default function ReaderControls({ settings, palette, onChange }: {
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                   gap: 1, padding: on ? '12px 0 10px' : '13px 0 11px',
                 }}>
-                  <span style={{ font: "600 20px/1 'Barlow Condensed'", color: t.text }}>Aa</span>
-                  <span style={{ font: "500 9px 'Barlow Condensed'", letterSpacing: '.1em', color: t.dim }}>
+                  <span style={{ font: "600 20px/1 var(--ui-font)", color: t.text }}>Aa</span>
+                  <span style={{ font: "500 9px var(--ui-font)", letterSpacing: '.1em', color: t.dim }}>
                     {t.label.toUpperCase()}
                   </span>
                 </span>
@@ -165,7 +165,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
             )
           })}
         </div>
-        <p style={{ margin: '9px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+        <p style={{ margin: '9px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
           {readerPalette(settings.theme).note}.
         </p>
       </div>
@@ -175,7 +175,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
         <Label palette={palette}>BRIGHTNESS</Label>
         <Readout label="Screen level" value={`${settings.brightness}%`} palette={palette} />
         <FlatSlider value={settings.brightness} min={40} max={100} step={5} onChange={v => onChange({ brightness: v })} palette={palette} />
-        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
           Dims the reading surfaces below what the phone's own brightness will go to — useful
           at night without turning the whole system display down.
         </p>
@@ -205,7 +205,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
             <div style={{ height: 12 }} />
             <Readout label="Ramp to" value={String(Math.max(settings.rampTo, settings.wpm))} palette={palette} />
             <FlatSlider value={Math.max(settings.rampTo, settings.wpm)} min={settings.wpm} max={1200} step={25} onChange={v => onChange({ rampTo: v })} palette={palette} />
-            <p style={{ margin: '7px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+            <p style={{ margin: '7px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
               {`Warms up from ${settings.wpm} to ${Math.max(settings.rampTo, settings.wpm)} wpm over ${settings.rampSeconds}s, measured from the start of each hold.`}
             </p>
             <div style={{ height: 12 }} />
@@ -237,7 +237,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
           onChange={v => onChange({ alignPivot: v === 'pivot' })}
           palette={palette}
         />
-        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
           {settings.alignPivot
             ? `Words sit off-centre on purpose: the tinted pivot letter stays in the same column every flash, so your eye never moves. Longer words hang further left.${
                 settings.wordsPerFlash > 1 ? ' With more than one word per flash the group is centred instead, with the pivot letter still marked.' : ''
@@ -268,7 +268,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
           onChange={v => onChange({ holdMode: v })}
           palette={palette}
         />
-        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>
+        <p style={{ margin: '7px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>
           {settings.holdMode === 'hold'
             ? 'Press and hold the bar to read; release to pause.'
             : 'Tap once to start reading, tap again to pause — for when holding a bar down isn’t comfortable.'}
@@ -284,13 +284,13 @@ export default function ReaderControls({ settings, palette, onChange }: {
           <div style={{ position: 'absolute', top: 0, left: '50%', width: 1, height: 9, background: palette.dim }} />
           <div style={{ position: 'absolute', bottom: 0, left: '50%', width: 1, height: 9, background: palette.dim }} />
           {settings.alignPivot ? (
-            <div style={{ display: 'flex', alignItems: 'baseline', font: `600 ${settings.flashFontSize}px/1.25 'Barlow Condensed'` }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', font: `600 ${settings.flashFontSize}px/1.25 var(--ui-font)` }}>
               <span style={{ flex: 1, textAlign: 'right', whiteSpace: 'pre', color: palette.text, overflow: 'hidden' }}>{SAMPLE.slice(0, pivot)}</span>
               <span style={{ color: palette.accent }}>{SAMPLE.slice(pivot, pivot + 1)}</span>
               <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'pre', color: palette.text, overflow: 'hidden' }}>{SAMPLE.slice(pivot + 1)}</span>
             </div>
           ) : (
-            <p style={{ margin: 0, textAlign: 'center', font: `600 ${settings.flashFontSize}px/1.25 'Barlow Condensed'`, color: palette.text }}>
+            <p style={{ margin: 0, textAlign: 'center', font: `600 ${settings.flashFontSize}px/1.25 var(--ui-font)`, color: palette.text }}>
               {SAMPLE}
             </p>
           )}
@@ -332,7 +332,7 @@ export default function ReaderControls({ settings, palette, onChange }: {
           ].map((line, i) => (
             <p key={i} style={{
               margin: `0 0 ${settings.paragraphSpacing}px`,
-              font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} 'Barlow Condensed'`,
+              font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} var(--ui-font)`,
               textAlign: settings.justify ? 'justify' : 'left',
               color: palette.text,
             }}>

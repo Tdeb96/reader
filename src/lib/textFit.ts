@@ -14,7 +14,7 @@ function measure(text: string): number {
   if (text === '') return 0
   if (ctx === undefined) ctx = document.createElement('canvas').getContext('2d')
   if (!ctx) return text.length * REF_SIZE * 0.42   // no canvas: rough condensed-type estimate
-  ctx.font = `600 ${REF_SIZE}px 'Barlow Condensed', sans-serif`
+  ctx.font = `600 ${REF_SIZE}px var(--ui-font), sans-serif`
   return ctx.measureText(text).width
 }
 

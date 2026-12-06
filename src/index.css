@@ -1,17 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Instrument+Serif&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif&display=swap');
 @import "tailwindcss";
 
 :root {
   /* Instrument-cluster design tokens — Dashboard, ATG Split, Run, Ride, bottom nav */
-  --ic-bg: #070707;
+  --ic-bg: #05080f;
   --ic-text-1: #ffffff;
   --ic-text-2: rgba(255, 255, 255, .5);
   --ic-text-3: rgba(255, 255, 255, .35);
   --ic-faint: rgba(255, 255, 255, .12);
   --ic-hairline: rgba(255, 255, 255, .12);
-  --ic-accent: oklch(0.8 0.15 75);
-  --ic-redline: oklch(0.62 0.17 28);
-  --ic-font: 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ic-accent: #facc15;
+  --ic-redline: #fb7185;
+  --ui-font: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ic-font: var(--ui-font);
 
   /* Device safe areas, resolved once. Every surface that positions itself
      against the screen edge (the body, viewport-pinned overlays, the bottom
@@ -38,6 +39,8 @@
   box-sizing: border-box;
 }
 
+html { background: var(--ic-bg); }
+
 body {
   margin: 0;
   /* Content clears the Dynamic Island / status bar. #root's height subtracts
@@ -63,3 +66,30 @@ body {
   overflow: hidden;
   position: relative;   /* overlays anchor to the shell, not the viewport */
 }
+
+/* ── Mission Control look: the aurora behind everything, glass on top ───────────── */
+.aurora { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, #0b1730 0%, #05080f 62%); }
+.aurora .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; will-change: transform; animation: drift-a 34s ease-in-out infinite alternate; }
+.aurora .a { width: 58vmax; height: 44vmax; left: -14vmax; top: -18vmax; background: #0e7490; }
+.aurora .b { width: 52vmax; height: 42vmax; right: -16vmax; top: -10vmax; background: #4338ca; animation-name: drift-b; animation-duration: 40s; animation-delay: -8s; }
+.aurora .c { width: 48vmax; height: 38vmax; left: 16vmax; bottom: -24vmax; background: #0f766e; opacity: .45; animation-name: drift-c; animation-duration: 46s; animation-delay: -20s; }
+.aurora .d { width: 30vmax; height: 26vmax; right: 6vmax; bottom: 2vmax; background: #7c3aed; opacity: .3; animation-name: drift-b; animation-duration: 32s; animation-delay: -4s; }
+.aurora .ribbon { position: absolute; left: -30vw; width: 160vw; height: 22vh; top: 14vh; border-radius: 50%; filter: blur(40px); opacity: .18; mix-blend-mode: screen; transform: rotate(-9deg);
+  background: linear-gradient(90deg, transparent, #22d3ee 25%, #a78bfa 50%, #34d399 75%, transparent); animation: sweep 30s ease-in-out infinite alternate; }
+@keyframes drift-a { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(9vmax, 6vmax) scale(1.12); } 100% { transform: translate(-5vmax, 10vmax) scale(.94); } }
+@keyframes drift-b { 0% { transform: translate(0, 0) scale(1.05); } 50% { transform: translate(-10vmax, 7vmax) scale(.92); } 100% { transform: translate(4vmax, -6vmax) scale(1.1); } }
+@keyframes drift-c { 0% { transform: translate(0, 0) rotate(0) scale(1); } 50% { transform: translate(7vmax, -8vmax) rotate(25deg) scale(1.15); } 100% { transform: translate(-8vmax, -2vmax) rotate(-15deg) scale(.95); } }
+@keyframes sweep { 0% { translate: -12vw 0; } 100% { translate: 12vw -6vh; } }
+.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: reduce) { .aurora .blob, .aurora .ribbon { animation: none; } }
+
+.glass { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 18px;
+  backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13.5px var(--ui-font); padding: 9px 16px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #f3f6fb; cursor: pointer; }
+.pill:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+.pill.primary { background: rgba(255,255,255,.92); color: #0b1220; border-color: transparent; }
+.pill:disabled { opacity: .5; cursor: default; }
+.bar-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.bar-track > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(250,204,21,.6), #facc15); }

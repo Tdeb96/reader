@@ -32,8 +32,8 @@ function HeroDial({ pct, palette }: { pct: number; palette: ReaderPalette }) {
         <circle cx="50" cy="50" r="40" stroke={palette.faint} strokeWidth="8" />
         <circle cx="50" cy="50" r="40" stroke={palette.accent} strokeWidth="8" strokeDasharray={`${filled} ${circumference}`} strokeLinecap="butt" />
       </g>
-      <text x="50" y="55" textAnchor="middle" fontFamily="Barlow Condensed" fontSize="28" fontWeight="700" fill={palette.text}>{Math.round(pct)}</text>
-      <text x="50" y="68" textAnchor="middle" fontFamily="Barlow Condensed" fontSize="9" letterSpacing="1.4" fill={palette.dim}>PERCENT</text>
+      <text x="50" y="55" textAnchor="middle" fontFamily="Manrope" fontSize="28" fontWeight="700" fill={palette.text}>{Math.round(pct)}</text>
+      <text x="50" y="68" textAnchor="middle" fontFamily="Manrope" fontSize="9" letterSpacing="1.4" fill={palette.dim}>PERCENT</text>
     </svg>
   )
 }
@@ -44,14 +44,14 @@ function Stepper({ label, value, display, onDelta, palette }: {
 }) {
   const btn: React.CSSProperties = {
     border: `1px solid ${palette.hairline}`, background: 'none', width: 26, height: 26,
-    font: "600 15px/24px 'Barlow Condensed'", color: palette.dim, cursor: 'pointer', padding: 0,
+    font: "600 15px/24px var(--ui-font)", color: palette.dim, cursor: 'pointer', padding: 0,
   }
   return (
     <div>
-      <p style={{ margin: '0 0 7px', font: "500 10px 'Barlow Condensed'", letterSpacing: '.22em', color: palette.dim }}>{label}</p>
+      <p style={{ margin: '0 0 7px', font: "500 10px var(--ui-font)", letterSpacing: '.22em', color: palette.dim }}>{label}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button onClick={() => onDelta(-1)} style={btn}>−</button>
-        <span style={{ flex: 1, textAlign: 'center', font: "700 17px 'Barlow Condensed'", color: palette.accent }}>{display ?? value}</span>
+        <span style={{ flex: 1, textAlign: 'center', font: "700 17px var(--ui-font)", color: palette.accent }}>{display ?? value}</span>
         <button onClick={() => onDelta(1)} style={btn}>+</button>
       </div>
     </div>
@@ -66,14 +66,14 @@ function ToggleChip({ label, on, onToggle, palette }: {
 }) {
   return (
     <div>
-      <p style={{ margin: '0 0 7px', font: "500 10px 'Barlow Condensed'", letterSpacing: '.22em', color: palette.dim }}>{label}</p>
+      <p style={{ margin: '0 0 7px', font: "500 10px var(--ui-font)", letterSpacing: '.22em', color: palette.dim }}>{label}</p>
       <button
         onClick={onToggle}
         aria-pressed={on}
         style={{
           width: '100%', height: 26, border: `1px solid ${on ? palette.accent : palette.hairline}`,
           background: on ? palette.accent : 'none', color: on ? palette.bg : palette.dim,
-          cursor: 'pointer', font: "600 11px 'Barlow Condensed'", letterSpacing: '.14em',
+          cursor: 'pointer', font: "600 11px var(--ui-font)", letterSpacing: '.14em',
         }}
       >
         {on ? 'ON' : 'OFF'}
@@ -100,10 +100,10 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
           <HeroDial pct={context.overallPct} palette={palette} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ margin: 0, font: "600 10px 'Barlow Condensed'", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <p style={{ margin: 0, font: "600 10px var(--ui-font)", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {context.chapterTitle.toUpperCase()} · CHAPTER {String(context.chapterNumber).padStart(2, '0')} OF {context.chapterCount}
           </p>
-          <p style={{ margin: '2px 0 0', font: "700 19px/1 'Barlow Condensed'", color: palette.text }}>
+          <p style={{ margin: '2px 0 0', font: "700 19px/1 var(--ui-font)", color: palette.text }}>
             {Math.round(context.minutesLeft)}M LEFT IN CHAPTER
           </p>
           <div style={{
@@ -116,7 +116,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
         </div>
         <button
           onClick={onClose}
-          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: "600 11px 'Barlow Condensed'", letterSpacing: '.16em', color: palette.accent }}
+          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: "600 11px var(--ui-font)", letterSpacing: '.16em', color: palette.accent }}
         >
           DONE
         </button>
@@ -161,7 +161,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
       {/* Words per flash — not in the original mock, kept here rather than
           dropped since it's a real, previously-shipped preference. */}
       <div style={{ marginTop: 16 }}>
-        <p style={{ margin: '0 0 7px', font: "500 10px 'Barlow Condensed'", letterSpacing: '.22em', color: palette.dim }}>WORDS PER FLASH</p>
+        <p style={{ margin: '0 0 7px', font: "500 10px var(--ui-font)", letterSpacing: '.22em', color: palette.dim }}>WORDS PER FLASH</p>
         <div style={{ display: 'flex', gap: 6 }}>
           {[1, 2, 3].map(n => {
             const on = settings.wordsPerFlash === n
@@ -171,7 +171,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
                 onClick={() => onChange({ wordsPerFlash: n })}
                 style={{
                   flex: 1, border: `1px solid ${on ? palette.accent : palette.hairline}`, background: 'none',
-                  padding: '8px 0', font: "600 11px 'Barlow Condensed'", letterSpacing: '.1em',
+                  padding: '8px 0', font: "600 11px var(--ui-font)", letterSpacing: '.1em',
                   color: on ? palette.accent : palette.dim, cursor: 'pointer',
                 }}
               >
@@ -182,7 +182,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
         </div>
       </div>
 
-      <p style={{ margin: '18px 0 8px', font: "500 10px 'Barlow Condensed'", letterSpacing: '.22em', color: palette.dim }}>SCHEME</p>
+      <p style={{ margin: '18px 0 8px', font: "500 10px var(--ui-font)", letterSpacing: '.22em', color: palette.dim }}>SCHEME</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
         {READER_THEMES.map(t => {
           const on = t.key === settings.theme
@@ -197,7 +197,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
               }}
             >
               <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 3, padding: on ? '10px 0' : '11px 0' }}>
-                <span style={{ font: "600 15px/1 'Barlow Condensed'", color: t.text }}>Aa</span>
+                <span style={{ font: "600 15px/1 var(--ui-font)", color: t.text }}>Aa</span>
                 <span style={{ width: 4, height: 4, background: t.accent }} />
               </span>
             </button>
@@ -207,8 +207,8 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18, borderTop: `1px solid ${palette.hairline}`, paddingTop: 13 }}>
         <div style={{ flex: 1 }}>
-          <p style={{ margin: 0, font: "600 13px 'Barlow Condensed'", letterSpacing: '.06em', color: palette.text }}>PAUSE ON PUNCTUATION</p>
-          <p style={{ margin: '2px 0 0', font: "400 12px/1.4 'Barlow Condensed'", color: palette.dim }}>Hold longer on commas and sentence endings.</p>
+          <p style={{ margin: 0, font: "600 13px var(--ui-font)", letterSpacing: '.06em', color: palette.text }}>PAUSE ON PUNCTUATION</p>
+          <p style={{ margin: '2px 0 0', font: "400 12px/1.4 var(--ui-font)", color: palette.dim }}>Hold longer on commas and sentence endings.</p>
         </div>
         <button
           onClick={() => onChange({ slowPunctuation: !settings.slowPunctuation })}
@@ -232,7 +232,7 @@ export default function SetupSheet({ settings, palette, context, topPercent = 30
           onClick={() => navigate('/read/settings')}
           style={{
             background: 'none', border: 'none', cursor: 'pointer', padding: '0 0 2px',
-            font: "600 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim,
+            font: "600 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim,
             borderBottom: `1px solid ${palette.hairline}`,
           }}
         >

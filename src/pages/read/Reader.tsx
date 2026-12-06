@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   db, getChapters, getChapterText, getOrCreateReaderSettings, saveReaderSettings,
-  saveReadingPosition, type Book, type BookChapter, type ReaderSettings,
+  saveReadingPosition, noteBookLoaded, type Book, type BookChapter, type ReaderSettings,
 } from '../../db/database'
 import {
   tokenizeChapter, formatWordCount, wordIndexAtCharOffset,
@@ -47,13 +47,15 @@ export default function Reader() {
   // The saver reads through refs so the scroll listener and the unmount
   // cleanup never capture a stale position.
   const positionRef = useRef({ chapterIndex: 0, wordIndex: 0 })
+  // false until the book's saved position is loaded: a screen closed before that has nothing to save
+  const readyRef = useRef(false)
 
   const tokens = useMemo(() => tokenizeChapter(text ?? ''), [text])
   const chapter = chapters.find(c => c.index === chapterIndex)
 
   async function load() {
     const [b, chs, s] = await Promise.all([
-      db.books.get(bookId),
+      db.books.get(bookId).then(b => { noteBookLoaded(bookId); return b }),
       getChapters(bookId),
       getOrCreateReaderSettings(),
     ])
@@ -79,7 +81,7 @@ export default function Reader() {
   }, [bookId, chapterIndex])
 
   useEffect(() => {
-    if (chapterIndex != null) positionRef.current = { chapterIndex, wordIndex }
+    if (chapterIndex != null) { positionRef.current = { chapterIndex, wordIndex }; readyRef.current = true }
   }, [chapterIndex, wordIndex])
 
   // Scroll to the saved position once its paragraph actually exists.
@@ -136,6 +138,7 @@ export default function Reader() {
   // a PWA can be killed from the background without unmounting anything).
   useEffect(() => {
     const save = () => {
+      if (!readyRef.current) return
       const { chapterIndex: ci, wordIndex: wi } = positionRef.current
       void saveReadingPosition(bookId, ci, wi)
     }
@@ -244,15 +247,15 @@ export default function Reader() {
               <polyline points="13,4 7,10 13,16" />
             </svg>
           </button>
-          <span style={{ flex: 1, font: "600 10px 'Barlow Condensed'", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ flex: 1, font: "600 10px var(--ui-font)", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {(chapter?.title ?? '').toUpperCase()}
           </span>
-          <span style={{ font: "500 10px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim, whiteSpace: 'nowrap' }}>
+          <span style={{ font: "500 10px var(--ui-font)", letterSpacing: '.18em', color: palette.dim, whiteSpace: 'nowrap' }}>
             {Math.round(overallPct)}% · {Math.round(minutesLeftInChapter)}M LEFT
           </span>
           <button
             onClick={() => setShowContents(true)}
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: "600 10px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.accent }}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: "600 10px var(--ui-font)", letterSpacing: '.18em', color: palette.accent }}
           >
             CONTENTS
           </button>
@@ -262,7 +265,7 @@ export default function Reader() {
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
         <div className="p-5 pt-0 max-w-md mx-auto w-full pb-8">
           {text == null ? (
-            <p style={{ font: "500 13px 'Barlow Condensed'", letterSpacing: '.16em', color: palette.dim }}>LOADING…</p>
+            <p style={{ font: "500 13px var(--ui-font)", letterSpacing: '.16em', color: palette.dim }}>LOADING…</p>
           ) : (
             <>
               {tokens.paragraphs.map((p, i) => {
@@ -282,7 +285,7 @@ export default function Reader() {
                     onClick={e => markTappedWord(e, i)}
                     style={{
                       margin: `0 0 ${settings.paragraphSpacing}px`, cursor: 'pointer',
-                      font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} 'Barlow Condensed'`,
+                      font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} var(--ui-font)`,
                       letterSpacing: '.01em',
                       textAlign: settings.justify ? 'justify' : 'left',
                       color: isRead ? palette.dim : palette.text,
@@ -311,14 +314,14 @@ export default function Reader() {
                 <button
                   onClick={() => prev && goToChapter(prev.index)}
                   disabled={!prev}
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: prev ? 'pointer' : 'default', opacity: prev ? 1 : .25, font: "600 12px 'Barlow Condensed'", letterSpacing: '.14em', color: palette.text }}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: prev ? 'pointer' : 'default', opacity: prev ? 1 : .25, font: "600 12px var(--ui-font)", letterSpacing: '.14em', color: palette.text }}
                 >
                   ‹ PREVIOUS
                 </button>
                 <button
                   onClick={() => next && goToChapter(next.index)}
                   disabled={!next}
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: next ? 'pointer' : 'default', opacity: next ? 1 : .25, font: "600 12px 'Barlow Condensed'", letterSpacing: '.14em', color: palette.text }}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: next ? 'pointer' : 'default', opacity: next ? 1 : .25, font: "600 12px var(--ui-font)", letterSpacing: '.14em', color: palette.text }}
                 >
                   NEXT ›
                 </button>
@@ -339,11 +342,11 @@ export default function Reader() {
       }}>
         <div className="max-w-md mx-auto w-full" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ margin: 0, font: "500 9px 'Barlow Condensed'", letterSpacing: '.24em', color: palette.dim }}>
+            <p style={{ margin: 0, font: "500 9px var(--ui-font)", letterSpacing: '.24em', color: palette.dim }}>
               YOU ARE HERE · SENTENCE {sentIndex} OF {sentTotal}
             </p>
             <p style={{
-              margin: '2px 0 0', font: "400 14px/1.35 'Barlow Condensed'", color: palette.text,
+              margin: '2px 0 0', font: "400 14px/1.35 var(--ui-font)", color: palette.text,
               display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
             }}>
               {currentSentenceText}
@@ -360,7 +363,7 @@ export default function Reader() {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={palette.accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M13 2L4 14h6l-1 8 9-12h-6z" />
             </svg>
-            <span style={{ font: "700 9px 'Barlow Condensed'", letterSpacing: '.14em', color: palette.accent }}>FLASH</span>
+            <span style={{ font: "700 9px var(--ui-font)", letterSpacing: '.14em', color: palette.accent }}>FLASH</span>
           </button>
           <div style={{ width: 46, height: 46, flexShrink: 0, border: `1px solid ${palette.hairline}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <SetupButton palette={palette} onClick={() => setShowSetup(true)} />
@@ -371,8 +374,8 @@ export default function Reader() {
       {showContents && (
         <PartialSheet palette={palette} topPercent={16} onClose={() => setShowContents(false)}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: `1px solid ${palette.hairline}`, paddingBottom: 9 }}>
-            <p style={{ margin: 0, font: "700 17px/1 'Barlow Condensed'", letterSpacing: '.06em', color: palette.text }}>CONTENTS</p>
-            <span style={{ font: "600 11px 'Barlow Condensed'", letterSpacing: '.16em', color: palette.dim }}>{chapters.length} CHAPTERS</span>
+            <p style={{ margin: 0, font: "700 17px/1 var(--ui-font)", letterSpacing: '.06em', color: palette.text }}>CONTENTS</p>
+            <span style={{ font: "600 11px var(--ui-font)", letterSpacing: '.16em', color: palette.dim }}>{chapters.length} CHAPTERS</span>
           </div>
           {chapters.map(c => (
             <button
@@ -384,13 +387,13 @@ export default function Reader() {
                 borderBottom: `1px solid ${palette.hairline}`, padding: '11px 0',
               }}
             >
-              <span style={{ width: 24, font: "500 11px 'Barlow Condensed'", color: c.index === chapterIndex ? palette.accent : palette.dim }}>
+              <span style={{ width: 24, font: "500 11px var(--ui-font)", color: c.index === chapterIndex ? palette.accent : palette.dim }}>
                 {String(c.index + 1).padStart(2, '0')}
               </span>
-              <span style={{ flex: 1, font: "600 14px/1.25 'Barlow Condensed'", letterSpacing: '.04em', color: c.index === chapterIndex ? palette.accent : palette.text }}>
+              <span style={{ flex: 1, font: "600 14px/1.25 var(--ui-font)", letterSpacing: '.04em', color: c.index === chapterIndex ? palette.accent : palette.text }}>
                 {c.title.toUpperCase()}
               </span>
-              <span style={{ font: "500 11px 'Barlow Condensed'", color: palette.dim }}>
+              <span style={{ font: "500 11px var(--ui-font)", color: palette.dim }}>
                 {formatWordCount(c.wordCount)}
               </span>
             </button>

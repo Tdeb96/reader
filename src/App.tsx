@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
-import { getBooks } from './db/database'
+import { getBooks, STALE_POSITION_EVENT } from './db/database'
+import { syncLibrary } from './lib/sync'
 import { useReaderSettings } from './lib/useReaderSettings'
 import { dimAlpha, chromeSurface, type ReaderPalette } from './lib/readingTheme'
 import Library from './pages/read/Library'
@@ -81,7 +82,7 @@ function BottomNav({ items, palette }: { items: NavItem[]; palette?: ReaderPalet
                 <Icon />
               </span>
               <span style={{
-                font: "600 11px 'Barlow Condensed'", letterSpacing: '.15em',
+                font: "600 11px var(--ui-font)", letterSpacing: '.15em',
                 color: isActive ? on : off,
               }}>
                 {label.toUpperCase()}
@@ -101,6 +102,21 @@ function ReadingApp() {
   const { settings, palette } = useReaderSettings()
   const dim = dimAlpha(settings?.brightness ?? 100)
 
+  // Sync on start (and sync.ts syncs again whenever the app comes back to the foreground). When a newer
+  // position from another device makes the open screen stale, remount it so it picks the new one up.
+  const [screenKey, setScreenKey] = useState(0)
+  useEffect(() => {
+    syncLibrary()
+    let last = 0
+    const stale = () => {   // one reload per episode: the closing screen reports stale too
+      if (Date.now() - last < 2000) return
+      last = Date.now()
+      setScreenKey(k => k + 1)
+    }
+    window.addEventListener(STALE_POSITION_EVENT, stale)
+    return () => window.removeEventListener(STALE_POSITION_EVENT, stale)
+  }, [])
+
   // Re-read on every navigation: importing or opening a book changes which
   // one "continue" should resume, and that happens on the pages below.
   useEffect(() => {
@@ -111,7 +127,7 @@ function ReadingApp() {
   // the page's — so under a light scheme it would stay a black band unless the
   // body follows the reading palette too. Reset on the way out.
   useEffect(() => {
-    document.body.style.background = palette.bg
+    document.body.style.background = palette.key === 'aurora' ? 'transparent' : palette.bg
     return () => { document.body.style.background = '' }
   }, [palette.bg])
 
@@ -133,7 +149,7 @@ function ReadingApp() {
 
   return (
     <>
-      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
+      <div key={screenKey} className="flex-1 min-h-0 flex flex-col overflow-y-auto">
         <Routes>
           <Route index element={<Library />} />
           <Route path="settings" element={<ReadingSettings />} />

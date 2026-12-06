@@ -36,8 +36,8 @@ export default function ReadingSettings() {
           </svg>
         </button>
         <div>
-          <p style={{ margin: 0, font: "600 10.5px 'Barlow Condensed'", letterSpacing: '.28em', color: palette.dim }}>READING</p>
-          <p style={{ margin: 0, font: "700 21px/1.1 'Barlow Condensed'", letterSpacing: '.02em', color: palette.text }}>SETUP</p>
+          <p style={{ margin: 0, font: "600 10.5px var(--ui-font)", letterSpacing: '.28em', color: palette.dim }}>READING</p>
+          <p style={{ margin: 0, font: "700 21px/1.1 var(--ui-font)", letterSpacing: '.02em', color: palette.text }}>SETUP</p>
         </div>
       </div>
 
@@ -49,7 +49,7 @@ export default function ReadingSettings() {
           style={{
             width: '100%', background: 'none', cursor: 'pointer', borderRadius: 2, padding: '10px 18px',
             border: `1px solid ${palette.hairline}`,
-            font: "600 12px 'Barlow Condensed'", letterSpacing: '.08em', color: palette.dim,
+            font: "600 12px var(--ui-font)", letterSpacing: '.08em', color: palette.dim,
           }}
         >
           RESTORE DEFAULTS

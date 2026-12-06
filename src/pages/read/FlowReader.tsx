@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   db, getChapters, getChapterText, getOrCreateReaderSettings, saveReaderSettings,
-  saveReadingPosition, type Book, type BookChapter, type ReaderSettings,
+  saveReadingPosition, noteBookLoaded, type Book, type BookChapter, type ReaderSettings,
 } from '../../db/database'
 import { tokenizeChapter, currentSentenceRange, sentenceNumber, pct, formatDuration } from '../../lib/reading'
 import { readerPalette, highlightTint } from '../../lib/readingTheme'
@@ -54,18 +54,20 @@ export default function FlowReader() {
   const lastFrameRef = useRef(0)
   const settingsRef = useRef<ReaderSettings | null>(null)
   const positionRef = useRef({ chapterIndex: 0, wordIndex: 0 })
+  // false until the book's saved position is loaded: a screen closed before that has nothing to save
+  const readyRef = useRef(false)
 
   const tokens = useMemo(() => tokenizeChapter(text ?? ''), [text])
   const chapter = chapters.find(c => c.index === chapterIndex)
 
   useEffect(() => { settingsRef.current = settings }, [settings])
   useEffect(() => {
-    if (chapterIndex != null) positionRef.current = { chapterIndex, wordIndex }
+    if (chapterIndex != null) { positionRef.current = { chapterIndex, wordIndex }; readyRef.current = true }
   }, [chapterIndex, wordIndex])
 
   async function load() {
     const [b, chs, s] = await Promise.all([
-      db.books.get(bookId),
+      db.books.get(bookId).then(b => { noteBookLoaded(bookId); return b }),
       getChapters(bookId),
       getOrCreateReaderSettings(),
     ])
@@ -236,6 +238,7 @@ export default function FlowReader() {
   // needing to know whether playback is currently running.
   useEffect(() => {
     const save = () => {
+      if (!readyRef.current) return
       const { chapterIndex: ci, wordIndex: wi } = positionRef.current
       void saveReadingPosition(bookId, ci, wi)
     }
@@ -287,10 +290,10 @@ export default function FlowReader() {
               <polyline points="13,4 7,10 13,16" />
             </svg>
           </button>
-          <span style={{ flex: 1, font: "600 10px 'Barlow Condensed'", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ flex: 1, font: "600 10px var(--ui-font)", letterSpacing: '.26em', color: palette.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {(chapter?.title ?? '').toUpperCase()}
           </span>
-          <span style={{ font: "600 10px 'Barlow Condensed'", letterSpacing: '.18em', color: playing ? palette.accent : palette.dim, whiteSpace: 'nowrap' }}>
+          <span style={{ font: "600 10px var(--ui-font)", letterSpacing: '.18em', color: playing ? palette.accent : palette.dim, whiteSpace: 'nowrap' }}>
             {playing ? 'FLOWING' : 'PAUSED'}
           </span>
           <SetupButton palette={palette} onClick={() => { setPlaying(false); setShowSetup(true) }} />
@@ -300,7 +303,7 @@ export default function FlowReader() {
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto" onClick={togglePlaying}>
         <div className="p-5 pt-0 max-w-md mx-auto w-full pb-8">
           {text == null ? (
-            <p style={{ font: "500 13px 'Barlow Condensed'", letterSpacing: '.16em', color: palette.dim }}>LOADING…</p>
+            <p style={{ font: "500 13px var(--ui-font)", letterSpacing: '.16em', color: palette.dim }}>LOADING…</p>
           ) : (
             tokens.paragraphs.map((p, i) => {
               const isRead = p.end <= sentStart
@@ -313,7 +316,7 @@ export default function FlowReader() {
                   ref={el => { paraRefs.current[i] = el }}
                   style={{
                     margin: `0 0 ${settings.paragraphSpacing}px`,
-                    font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} 'Barlow Condensed'`,
+                    font: `400 ${settings.readerFontSize}px/${settings.lineHeight / 100} var(--ui-font)`,
                     letterSpacing: '.01em',
                     textAlign: settings.justify ? 'justify' : 'left',
                     color: isRead ? palette.dim : palette.text,
@@ -339,7 +342,7 @@ export default function FlowReader() {
             })
           )}
           {edge === 'end' && (
-            <p style={{ margin: '20px 0 0', textAlign: 'center', font: "600 12px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.accent }}>
+            <p style={{ margin: '20px 0 0', textAlign: 'center', font: "600 12px var(--ui-font)", letterSpacing: '.18em', color: palette.accent }}>
               END OF BOOK
             </p>
           )}
@@ -354,27 +357,27 @@ export default function FlowReader() {
       }}>
         <div className="max-w-md mx-auto w-full">
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               SENTENCE {sentIndex} OF {sentTotal} · {Math.round(overallPct)}%
             </span>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               {formatDuration(minutesLeftInChapter)} LEFT IN CHAPTER
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button
               onClick={() => changeWpm(-WPM_STEP)}
-              style={{ width: 30, height: 30, flexShrink: 0, border: `1px solid ${palette.hairline}`, background: 'none', color: palette.dim, cursor: 'pointer', font: "600 16px/28px 'Barlow Condensed'" }}
+              style={{ width: 30, height: 30, flexShrink: 0, border: `1px solid ${palette.hairline}`, background: 'none', color: palette.dim, cursor: 'pointer', font: "600 16px/28px var(--ui-font)" }}
             >
               −
             </button>
             <div style={{ width: 54, textAlign: 'center', flexShrink: 0 }}>
-              <p style={{ margin: 0, font: "700 17px/1 'Barlow Condensed'", color: palette.text }}>{settings.flowWpm}</p>
-              <p style={{ margin: 0, font: "500 8.5px 'Barlow Condensed'", letterSpacing: '.14em', color: palette.dim }}>WPM</p>
+              <p style={{ margin: 0, font: "700 17px/1 var(--ui-font)", color: palette.text }}>{settings.flowWpm}</p>
+              <p style={{ margin: 0, font: "500 8.5px var(--ui-font)", letterSpacing: '.14em', color: palette.dim }}>WPM</p>
             </div>
             <button
               onClick={() => changeWpm(WPM_STEP)}
-              style={{ width: 30, height: 30, flexShrink: 0, border: `1px solid ${palette.hairline}`, background: 'none', color: palette.dim, cursor: 'pointer', font: "600 16px/28px 'Barlow Condensed'" }}
+              style={{ width: 30, height: 30, flexShrink: 0, border: `1px solid ${palette.hairline}`, background: 'none', color: palette.dim, cursor: 'pointer', font: "600 16px/28px var(--ui-font)" }}
             >
               +
             </button>
@@ -385,7 +388,7 @@ export default function FlowReader() {
                 border: `1px solid ${playing ? palette.hairline : palette.accent}`,
                 background: playing ? 'none' : palette.accent,
                 color: playing ? palette.text : palette.bg,
-                font: "700 13px 'Barlow Condensed'", letterSpacing: '.2em',
+                font: "700 13px var(--ui-font)", letterSpacing: '.2em',
               }}
             >
               {playing ? 'PAUSE' : edge === 'end' ? 'RESTART' : 'FLOW ▸'}

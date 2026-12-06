@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   db, getChapters, getChapterText, getOrCreateReaderSettings, saveReaderSettings,
-  saveReadingPosition, type Book, type BookChapter, type ReaderSettings,
+  saveReadingPosition, noteBookLoaded, type Book, type BookChapter, type ReaderSettings,
 } from '../../db/database'
 import {
   tokenizeChapter, flashDurationMs, pivotIndex, rewindSentences,
@@ -81,13 +81,15 @@ export default function SpeedReader() {
   // Held state is read inside async chapter loads, which outlive a render.
   const held = useRef<Direction>(0)
   const positionRef = useRef({ chapterIndex: 0, wordIndex: 0 })
+  // false until the book's saved position is loaded: a screen closed before that has nothing to save
+  const readyRef = useRef(false)
 
   const tokens = useMemo(() => tokenizeChapter(text ?? ''), [text])
   const chapter = chapters.find(c => c.index === chapterIndex)
 
   async function load() {
     const [b, chs, s] = await Promise.all([
-      db.books.get(bookId),
+      db.books.get(bookId).then(b => { noteBookLoaded(bookId); return b }),
       getChapters(bookId),
       getOrCreateReaderSettings(),
     ])
@@ -106,12 +108,13 @@ export default function SpeedReader() {
   useEffect(() => { load() }, [bookId])
 
   useEffect(() => {
-    if (chapterIndex != null) positionRef.current = { chapterIndex, wordIndex: shown }
+    if (chapterIndex != null) { positionRef.current = { chapterIndex, wordIndex: shown }; readyRef.current = true }
   }, [chapterIndex, shown])
 
   // Persist on leaving and on backgrounding — same backstop as the reader.
   useEffect(() => {
     const save = () => {
+      if (!readyRef.current) return
       const { chapterIndex: ci, wordIndex: wi } = positionRef.current
       void saveReadingPosition(bookId, ci, wi)
     }
@@ -307,12 +310,12 @@ export default function SpeedReader() {
   const stepper: React.CSSProperties = {
     background: 'none', border: `1px solid ${palette.hairline}`, borderRadius: 2,
     width: 30, height: 30, cursor: 'pointer', padding: 0,
-    font: "600 16px/28px 'Barlow Condensed'", color: palette.dim,
+    font: "600 16px/28px var(--ui-font)", color: palette.dim,
   }
   const rewindBtn: React.CSSProperties = {
     background: 'none', border: `1px solid ${palette.hairline}`, borderRadius: 2,
     padding: '8px 11px', cursor: 'pointer',
-    font: "600 11px 'Barlow Condensed'", letterSpacing: '.1em', color: palette.dim,
+    font: "600 11px var(--ui-font)", letterSpacing: '.1em', color: palette.dim,
   }
 
   return (
@@ -335,12 +338,12 @@ export default function SpeedReader() {
             </svg>
           </button>
           <p style={{
-            margin: 0, flex: 1, minWidth: 0, font: "600 10px 'Barlow Condensed'", letterSpacing: '.26em', color: palette.dim,
+            margin: 0, flex: 1, minWidth: 0, font: "600 10px var(--ui-font)", letterSpacing: '.26em', color: palette.dim,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>
             {book.title.toUpperCase()} · {(chapter?.title ?? '').toUpperCase()}
           </p>
-          <p style={{ margin: 0, font: "600 10px 'Barlow Condensed'", letterSpacing: '.18em', color: playing ? palette.accent : palette.dim, whiteSpace: 'nowrap' }}>
+          <p style={{ margin: 0, font: "600 10px var(--ui-font)", letterSpacing: '.18em', color: playing ? palette.accent : palette.dim, whiteSpace: 'nowrap' }}>
             {playing ? (rampConfigured ? `RAMP ${settings.wpm}→${settings.rampTo}` : 'READING') : 'PAUSED'}
           </p>
           {/* Setup opens in place — leaving the flash view to change a size
@@ -353,7 +356,7 @@ export default function SpeedReader() {
             disappears, not just while paused. */}
         <div className="flex-1 min-h-0" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
           <p style={{
-            margin: 0, textAlign: 'center', font: "400 14px/1.5 'Barlow Condensed'", color: palette.faint,
+            margin: 0, textAlign: 'center', font: "400 14px/1.5 var(--ui-font)", color: palette.faint,
             overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           }}>
             {ghostSentence}
@@ -367,7 +370,7 @@ export default function SpeedReader() {
             {columnPivot ? (
               <div style={{
                 display: 'flex', alignItems: 'baseline',
-                font: `600 ${flashSize}px/1.25 'Barlow Condensed'`, letterSpacing: '.01em',
+                font: `600 ${flashSize}px/1.25 var(--ui-font)`, letterSpacing: '.01em',
               }}>
                 <span style={{ flex: 1, textAlign: 'right', whiteSpace: 'pre', color: palette.text }}>{joined.slice(0, markIndex)}</span>
                 <span style={{ color: palette.accent }}>{joined.slice(markIndex, markIndex + 1)}</span>
@@ -376,7 +379,7 @@ export default function SpeedReader() {
             ) : (
               <p style={{
                 margin: 0, textAlign: 'center', whiteSpace: 'nowrap',
-                font: `600 ${flashSize}px/1.25 'Barlow Condensed'`, letterSpacing: '.01em',
+                font: `600 ${flashSize}px/1.25 var(--ui-font)`, letterSpacing: '.01em',
                 color: palette.text,
               }}>
                 {settings.alignPivot ? (
@@ -390,7 +393,7 @@ export default function SpeedReader() {
             )}
           </div>
 
-          <p style={{ margin: 0, textAlign: 'center', font: "400 15px/1.5 'Barlow Condensed'", color: palette.dim }}>
+          <p style={{ margin: 0, textAlign: 'center', font: "400 15px/1.5 var(--ui-font)", color: palette.dim }}>
             {sentence.map((w, i) => {
               const idx = sentStart + i
               const isFlashed = idx >= shown && idx < shown + settings.wordsPerFlash
@@ -403,7 +406,7 @@ export default function SpeedReader() {
           </p>
 
           {edge && (
-            <p style={{ margin: 0, textAlign: 'center', font: "600 12px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.accent }}>
+            <p style={{ margin: 0, textAlign: 'center', font: "600 12px var(--ui-font)", letterSpacing: '.18em', color: palette.accent }}>
               {edge === 'end' ? 'END OF BOOK' : 'START OF BOOK'}
             </p>
           )}
@@ -412,10 +415,10 @@ export default function SpeedReader() {
         {/* Readouts */}
         <div style={{ borderTop: `1px solid ${palette.hairline}`, paddingTop: 12, flexShrink: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               CH {String((chapters.findIndex(c => c.index === chapterIndex)) + 1).padStart(2, '0')} · {Math.round(chapterPct)}%
             </span>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               {formatDuration(wordsLeftInChapter / settings.wpm)} LEFT IN CHAPTER
             </span>
           </div>
@@ -427,10 +430,10 @@ export default function SpeedReader() {
             <div style={{ position: 'absolute', left: 0, bottom: 0, height: 3, width: `${chapterPct}%`, background: playing ? palette.accent : palette.text }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5 }}>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               BOOK {Math.round(overallPct)}%
             </span>
-            <span style={{ font: "500 10.5px 'Barlow Condensed'", letterSpacing: '.18em', color: palette.dim }}>
+            <span style={{ font: "500 10.5px var(--ui-font)", letterSpacing: '.18em', color: palette.dim }}>
               {formatDuration(wordsLeftInBook / paceWpm)} AT THIS PACE
             </span>
           </div>
@@ -442,7 +445,7 @@ export default function SpeedReader() {
           rampConfigured ? (
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginTop: 14, flexShrink: 0 }}>
               <div style={{ flex: 1 }}>
-                <p style={{ margin: '0 0 5px', font: "500 9.5px 'Barlow Condensed'", letterSpacing: '.2em', color: palette.dim }}>
+                <p style={{ margin: '0 0 5px', font: "500 9.5px var(--ui-font)", letterSpacing: '.2em', color: palette.dim }}>
                   WARM-UP RAMP · {formatElapsed(rampElapsedMs)} IN
                 </p>
                 <div style={{ height: 22, display: 'flex', alignItems: 'flex-end', gap: 2 }}>
@@ -455,22 +458,22 @@ export default function SpeedReader() {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <p style={{ margin: 0, font: "700 26px/1 'Barlow Condensed'", color: palette.accent }}>{liveWpm}</p>
-                <p style={{ margin: 0, font: "500 9px 'Barlow Condensed'", letterSpacing: '.2em', color: palette.dim }}>WPM NOW</p>
+                <p style={{ margin: 0, font: "700 26px/1 var(--ui-font)", color: palette.accent }}>{liveWpm}</p>
+                <p style={{ margin: 0, font: "500 9px var(--ui-font)", letterSpacing: '.2em', color: palette.dim }}>WPM NOW</p>
               </div>
             </div>
           ) : (
             <div style={{ textAlign: 'center', marginTop: 14, flexShrink: 0 }}>
-              <p style={{ margin: 0, font: "700 26px/1 'Barlow Condensed'", color: palette.accent }}>{liveWpm}</p>
-              <p style={{ margin: 0, font: "500 9px 'Barlow Condensed'", letterSpacing: '.2em', color: palette.dim }}>WPM</p>
+              <p style={{ margin: 0, font: "700 26px/1 var(--ui-font)", color: palette.accent }}>{liveWpm}</p>
+              <p style={{ margin: 0, font: "500 9px var(--ui-font)", letterSpacing: '.2em', color: palette.dim }}>WPM</p>
             </div>
           )
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, flexShrink: 0 }}>
             <button onClick={() => changeWpm(-WPM_STEP)} style={stepper}>−</button>
             <div style={{ textAlign: 'center', width: 52 }}>
-              <p style={{ margin: 0, font: "700 20px/1 'Barlow Condensed'", color: palette.text }}>{settings.wpm}</p>
-              <p style={{ margin: 0, font: "500 9px 'Barlow Condensed'", letterSpacing: '.2em', color: palette.dim }}>BASE WPM</p>
+              <p style={{ margin: 0, font: "700 20px/1 var(--ui-font)", color: palette.text }}>{settings.wpm}</p>
+              <p style={{ margin: 0, font: "500 9px var(--ui-font)", letterSpacing: '.2em', color: palette.dim }}>BASE WPM</p>
             </div>
             <button onClick={() => changeWpm(WPM_STEP)} style={stepper}>+</button>
             <div style={{ flex: 1 }} />
@@ -491,7 +494,7 @@ export default function SpeedReader() {
               border: `1px solid ${direction === -1 ? palette.accent : palette.hairline}`,
               background: direction === -1 ? palette.accent : 'none',
               color: direction === -1 ? palette.bg : palette.dim,
-              font: "700 12px 'Barlow Condensed'", letterSpacing: '.16em',
+              font: "700 12px var(--ui-font)", letterSpacing: '.16em',
             }}
           >
             « REVERSE
@@ -506,7 +509,7 @@ export default function SpeedReader() {
               border: `1px solid ${direction === 1 ? palette.accent : palette.hairline}`,
               background: direction === 1 ? palette.accent : 'none',
               color: direction === 1 ? palette.bg : palette.text,
-              font: "700 15px 'Barlow Condensed'", letterSpacing: '.2em',
+              font: "700 15px var(--ui-font)", letterSpacing: '.2em',
             }}
           >
             {direction === 1 ? 'READING' : settings.holdMode === 'tap' ? 'TAP TO READ' : 'HOLD TO READ'}
@@ -523,7 +526,7 @@ export default function SpeedReader() {
                 onClick={() => updateSettings({ holdMode: mode })}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer', padding: '0 0 2px',
-                  font: "600 10.5px 'Barlow Condensed'", letterSpacing: '.16em',
+                  font: "600 10.5px var(--ui-font)", letterSpacing: '.16em',
                   color: on ? palette.accent : palette.dim,
                   borderBottom: on ? `1px solid ${palette.accent}` : '1px solid transparent',
                 }}
