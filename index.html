@@ -11,6 +11,24 @@
     <title>Reader</title>
   </head>
   <body>
+    <style>
+      /* here, not in index.css: the CSS minifier drops the unprefixed backdrop-filter (Chrome needs it) */
+      .glass { backdrop-filter: blur(14px) saturate(160%); }
+      body.neon-lite .glass { backdrop-filter: blur(8px) saturate(150%); }
+    </style>
+    <canvas id="backdrop" aria-hidden="true"></canvas>
+    <script src="/reader/backdrop.js" defer></script>
+    <script>
+      // The Life backdrop (shared with Mission Control) runs on the library screens and pauses while a book is open.
+      (function () {
+        var last = null;
+        setInterval(function () {
+          var seg = location.hash.replace(/^#\/?/, '').split(/[/?]/).filter(Boolean);   // HashRouter: #/read/<book>
+          var reading = seg.length >= 2 && seg[1] !== 'settings';
+          if (reading !== last && window.NeonBackdrop && NeonBackdrop.pause) { last = reading; NeonBackdrop.pause(reading); }
+        }, 400);
+      })();
+    </script>
     <div class="aurora" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div><div class="blob d"></div><div class="ribbon"></div></div>
     <div class="grain" aria-hidden="true"></div>
     <div id="root"></div>

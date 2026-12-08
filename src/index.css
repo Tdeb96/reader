@@ -68,6 +68,10 @@ body {
 }
 
 /* ── Mission Control look: the aurora behind everything, glass on top ───────────── */
+/* the Life backdrop (public/backdrop.js) replaces the aurora when it runs; lighter glass blur on phones */
+#backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -3; pointer-events: none; }
+body.neon .aurora { display: none; }
+body.neon-lite .glass { backdrop-filter: blur(8px) saturate(150%); -webkit-backdrop-filter: blur(8px) saturate(150%); }
 .aurora { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, #0b1730 0%, #05080f 62%); }
 .aurora .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; will-change: transform; animation: drift-a 34s ease-in-out infinite alternate; }
 .aurora .a { width: 58vmax; height: 44vmax; left: -14vmax; top: -18vmax; background: #0e7490; }
